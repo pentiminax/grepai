@@ -3,13 +3,17 @@ package cli
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
 )
 
-var withSubagent bool
+var (
+	withSubagent bool
+	withMCP      bool
+)
 
 const agentInstructions = `
 ## grepai - Semantic Code Search
@@ -159,13 +163,20 @@ This command will:
 
 With --with-subagent flag:
 - Creates .claude/agents/deep-explore.md for Claude Code
-- Provides a specialized exploration agent with grepai access`,
+- Provides a specialized exploration agent with grepai access
+
+With --with-mcp flag:
+- Registers grepai as an MCP server with Claude Code
+- Provides native tool access (grepai_search, grepai_trace_*)
+- Requires Claude Code CLI to be installed`,
 	RunE: runAgentSetup,
 }
 
 func init() {
 	agentSetupCmd.Flags().BoolVar(&withSubagent, "with-subagent", false,
 		"Create Claude Code deep-explore subagent in .claude/agents/")
+	agentSetupCmd.Flags().BoolVar(&withMCP, "with-mcp", false,
+		"Register grepai as an MCP server with Claude Code")
 }
 
 func runAgentSetup(cmd *cobra.Command, args []string) error {
@@ -261,6 +272,46 @@ func runAgentSetup(cmd *cobra.Command, args []string) error {
 			fmt.Printf("Warning: could not create subagent: %v\n", err)
 		}
 	}
+
+	// Register MCP server if flag is set
+	if withMCP {
+		if err := registerMCP(); err != nil {
+			fmt.Printf("Warning: could not register MCP server: %v\n", err)
+		}
+	}
+
+	return nil
+}
+
+// registerMCP registers grepai as an MCP server with Claude Code.
+func registerMCP() error {
+	// Check if claude CLI is available
+	if _, err := exec.LookPath("claude"); err != nil {
+		return fmt.Errorf("Claude Code CLI not found. Install it first: https://docs.anthropic.com/en/docs/claude-code")
+	}
+
+	// Find grepai binary
+	grepaiPath := "grepai"
+	if path, err := exec.LookPath("grepai"); err == nil {
+		grepaiPath = path
+	}
+
+	// Run: claude mcp add grepai -s project -- grepai mcp-serve
+	cmd := exec.Command("claude", "mcp", "add", "grepai", "-s", "project", "--", grepaiPath, "mcp-serve")
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("failed to register MCP server: %w", err)
+	}
+
+	fmt.Println("MCP server registered with Claude Code")
+	fmt.Println("\nAvailable tools:")
+	fmt.Println("  - grepai_search: Semantic code search")
+	fmt.Println("  - grepai_trace_callers: Find function callers")
+	fmt.Println("  - grepai_trace_callees: Find function callees")
+	fmt.Println("  - grepai_trace_graph: Build call graph")
+	fmt.Println("  - grepai_index_status: Check index status")
 
 	return nil
 }

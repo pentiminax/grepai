@@ -1,0 +1,54 @@
+{
+  "name": "grepai",
+  "version": "0.18.0",
+  "description": "Semantic code search and call graph tracing for Claude Code",
+  "author": "yoanbernabeu",
+  "repository": "https://github.com/yoanbernabeu/grepai",
+  "license": "MIT",
+  "mcp": {
+    "name": "grepai",
+    "command": "grepai",
+    "args": ["mcp-serve"],
+    "description": "Semantic code search with natural language queries and call graph analysis"
+  },
+  "skills": [
+    {
+      "name": "grepai",
+      "path": "skills/grepai/SKILL.md"
+    }
+  ],
+  "agents": [
+    {
+      "name": "deep-explore",
+      "path": "agents/deep-explore.md"
+    }
+  ],
+  "commands": [
+    {
+      "name": "work-issue",
+      "path": "commands/work-issue.md"
+    },
+    {
+      "name": "review-pr",
+      "path": "commands/review-pr.md"
+    }
+  ],
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Grep|Glob",
+        "command": "echo 'Tip: Use grepai search for semantic code exploration'"
+      }
+    ]
+  },
+  "requirements": {
+    "grepai": ">=0.18.0"
+  },
+  "keywords": [
+    "semantic-search",
+    "code-search",
+    "embeddings",
+    "call-graph",
+    "code-exploration"
+  ]
+}
